@@ -93,13 +93,27 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Installing on a phone
 
+### From Google Play (Closed Testing)
+
+While **IPP OIDC** completes Google Play's closed testing phase before full Play Store launch,
+anyone can join and install it directly from Google Play:
+
+1. Join the public testers group (1 click):
+   https://groups.google.com/g/ipp-oidc-testers
+2. Opt in to the closed test on the web:
+   https://play.google.com/apps/testing/family.full.ippoidc
+3. Install **IPP OIDC** from Google Play:
+   https://play.google.com/store/apps/details?id=family.full.ippoidc
+
+### From source (ADB)
+
 Connect over USB or wireless ADB (inside `nix develop` for `adb`):
 
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Then:
+### First-time setup
 
 1. Open **IPP OIDC**, pick a discovered LAN server or enter your HTTPS server URL, and tap
    **Sign in with SSO**.
