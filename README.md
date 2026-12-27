@@ -151,4 +151,4 @@ In Google Play Console (**Testing -> Internal testing -> Create new release**):
 
 1. Upload `IPP-OIDC-<version>.aab`.
 2. Optionally upload `IPP-OIDC-<version>-mapping.txt` as the R8 deobfuscation file for the release.
-3. Set the app's Privacy Policy URL to `https://github.com/CarsonF/ipp-oidc/blob/main/PRIVACY.md`.
+3. Set the app's Privacy Policy URL to `https://github.com/CarsonF/ipp-oidc-android/blob/main/PRIVACY.md`.

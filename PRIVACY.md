@@ -31,4 +31,4 @@ IPP OIDC communicates exclusively with:
 
 ## Contact
 
-Questions or issues can be opened at https://github.com/CarsonF/ipp-oidc.
+Questions or issues can be opened at https://github.com/CarsonF/ipp-oidc-android.
