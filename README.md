@@ -132,14 +132,17 @@ base64 -w0 ipp-oidc-upload.jks
 
 ### 2. Configure GitHub repository secrets
 
-Add four Actions secrets in **Settings -> Secrets and variables -> Actions**:
+Add Actions secrets in **Settings -> Secrets and variables -> Actions**:
 
 - `SIGNING_KEYSTORE_BASE64`: single-line base64 output of `ipp-oidc-upload.jks`
 - `SIGNING_KEYSTORE_PASSWORD`: keystore password
 - `SIGNING_KEY_ALIAS`: key alias (for example, `ipp-oidc`)
 - `SIGNING_KEY_PASSWORD`: key password (for PKCS12 keystores, same as `SIGNING_KEYSTORE_PASSWORD`)
+- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` *(optional)*: JSON key for a Google Cloud service account
+  granted **Releases** permissions in Play Console to auto-upload `.aab` and `mapping.txt` to
+  Google Play on each release.
 
-### 3. Tag a release and upload to Play Console
+### 3. Tag a release and publish to Play Console
 
 Push a `v*` tag (for example, `git tag v0.1.0 && git push origin v0.1.0`) or trigger the
 **Release** workflow manually.
@@ -147,8 +150,14 @@ The workflow runs unit tests, `lintRelease`, `bundleRelease`, and `assembleRelea
 `IPP-OIDC-<version>.aab`, `IPP-OIDC-<version>.apk`, and `IPP-OIDC-<version>-mapping.txt` to the
 GitHub Release and workflow artifacts.
 
-In Google Play Console (**Testing -> Internal testing -> Create new release**):
+For the **first** release of a new Play Console app, upload `IPP-OIDC-<version>.aab` manually under
+**Testing -> Internal testing -> Create new release** (with Privacy Policy URL
+`https://github.com/CarsonF/ipp-oidc-android/blob/main/PRIVACY.md`).
 
-1. Upload `IPP-OIDC-<version>.aab`.
-2. Optionally upload `IPP-OIDC-<version>-mapping.txt` as the R8 deobfuscation file for the release.
-3. Set the app's Privacy Policy URL to `https://github.com/CarsonF/ipp-oidc-android/blob/main/PRIVACY.md`.
+Once `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` is configured, subsequent `v*` tags upload automatically to
+the **Internal testing** track (with `mapping.txt`).
+While the app is still in Google Play's **Draft** state, the workflow defaults to `status: draft`
+(so Google's API accepts the upload, ready for one-click rollout in Play Console).
+After the app leaves Draft status, set the repository variable
+`GOOGLE_PLAY_RELEASE_STATUS=completed` under **Settings -> Secrets and variables -> Actions ->
+Variables** for zero-click rollouts.

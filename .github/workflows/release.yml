@@ -14,6 +14,25 @@ on:
         description: "Optional monotonic integer versionCode override"
         required: false
         type: string
+      play_track:
+        description: "Google Play track to publish to (internal, alpha, beta, production, or none)"
+        required: false
+        default: "internal"
+        type: choice
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+          - none
+      play_status:
+        description: "Google Play release status (draft for draft apps, completed once published)"
+        required: false
+        type: choice
+        options:
+          - ""
+          - draft
+          - completed
 
 permissions:
   contents: write
@@ -24,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -104,3 +123,28 @@ jobs:
             release-artifacts/* \
             --title "IPP OIDC ${{ steps.version.outputs.name }}" \
             --generate-notes
+
+      - name: Check Google Play publishing config
+        id: play
+        shell: bash
+        env:
+          PLAY_SA_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_TRACK: ${{ inputs.play_track || 'internal' }}
+        run: |
+          if [[ -n "${PLAY_SA_JSON}" && "${PLAY_TRACK}" != "none" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish to Google Play
+        if: steps.play.outputs.enabled == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: family.full.ippoidc
+          releaseFiles: release-artifacts/IPP-OIDC-${{ steps.version.outputs.name }}.aab
+          mappingFile: release-artifacts/IPP-OIDC-${{ steps.version.outputs.name }}-mapping.txt
+          releaseName: ${{ steps.version.outputs.name }}
+          track: ${{ inputs.play_track || 'internal' }}
+          status: ${{ inputs.play_status || vars.GOOGLE_PLAY_RELEASE_STATUS || 'draft' }}
