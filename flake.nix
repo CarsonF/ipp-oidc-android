@@ -1,5 +1,5 @@
 {
-  description = "Development shell for PassPrint";
+  description = "Development shell for IPP OIDC";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

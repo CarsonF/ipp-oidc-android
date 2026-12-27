@@ -9,30 +9,30 @@ fun readConfigValue(name: String): String? =
     providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }
         ?: providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
 
-val releaseKeystoreFile = readConfigValue("PASSPRINT_KEYSTORE_PATH")
+val releaseKeystoreFile = readConfigValue("SIGNING_KEYSTORE_PATH")
     ?.let { file(it) }
     ?.takeIf { it.isFile }
 
 android {
-    namespace = "family.full.passprint"
+    namespace = "family.full.ippoidc"
     compileSdk = 36
     buildToolsVersion = "35.0.0"
 
     defaultConfig {
-        applicationId = "family.full.passprint"
+        applicationId = "family.full.ippoidc"
         minSdk = 29
         targetSdk = 36
-        versionCode = readConfigValue("PASSPRINT_VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = readConfigValue("PASSPRINT_VERSION_NAME") ?: "0.1.0"
+        versionCode = readConfigValue("APP_VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = readConfigValue("APP_VERSION_NAME") ?: "0.1.0"
     }
 
     signingConfigs {
         create("release") {
             if (releaseKeystoreFile != null) {
                 storeFile = releaseKeystoreFile
-                storePassword = readConfigValue("PASSPRINT_KEYSTORE_PASSWORD")
-                keyAlias = readConfigValue("PASSPRINT_KEY_ALIAS")
-                keyPassword = readConfigValue("PASSPRINT_KEY_PASSWORD") ?: storePassword
+                storePassword = readConfigValue("SIGNING_KEYSTORE_PASSWORD")
+                keyAlias = readConfigValue("SIGNING_KEY_ALIAS")
+                keyPassword = readConfigValue("SIGNING_KEY_PASSWORD") ?: storePassword
             }
         }
     }

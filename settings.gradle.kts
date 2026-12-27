@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PassPrint"
+rootProject.name = "ipp-oidc"
 include(":app")

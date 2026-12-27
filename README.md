@@ -1,7 +1,7 @@
-# PassPrint
+# IPP OIDC
 
-Native Android `PrintService` (Kotlin) for remote CUPS/IPP servers secured with OAuth 2.0 / OIDC
-Bearer tokens.
+Native Android `PrintService` (Kotlin) for remote CUPS and standard RFC 8011 IPP servers secured
+with OAuth 2.0 / OIDC Bearer tokens.
 
 ## Features
 
@@ -18,10 +18,13 @@ Bearer tokens.
 - Schedules a dynamic WorkManager keepalive (`OneTimeWorkRequest`) at 50% of the refresh token's
   remaining lifetime (clamped between 1 hour and 14 days, or 7 days for opaque tokens) and posts a
   sign-in alert notification if a session is revoked or expires.
-- Attaches `Authorization: Bearer <token>` to every IPP request
-  (`/`, `/printers/<queue>`, and `/jobs/<id>`).
-- Pure Kotlin IPP 2.0 binary codec supporting `CUPS-Get-Printers`, `Get-Printer-Attributes`,
-  `Print-Job` (`application/pdf`), `Get-Job-Attributes`, and `Cancel-Job`.
+- Attaches `Authorization: Bearer <token>` to every IPP request.
+- Pure Kotlin IPP 2.0 binary codec supporting multi-queue CUPS servers (`CUPS-Get-Printers`,
+  `/printers/<queue>`, `/jobs/<id>`) as well as standalone RFC 8011 IPP servers (`/ipp/print` or a
+  custom printer path using `Get-Printer-Attributes`, `Print-Job`, `Get-Job-Attributes`, and
+  `Cancel-Job`).
+- Shows real ink/supply levels (including multi-color cartridge gradients) and `printer-state-reasons`
+  alerts in the app and via Android's Print picker info button.
 
 ## Server requirements
 
@@ -39,20 +42,21 @@ Your HTTPS print server should provide:
    ```
    If `client_id` is omitted from metadata, you can enter it manually under **Advanced** in the app.
 2. A public PKCE OIDC client on your authorization server with:
-   - Redirect URI: `passprint://oauth/callback`
+   - Redirect URI: `ippoidc://oauth/callback`
    - Grant types: `authorization_code`, `refresh_token`
    - Scopes: `openid`, `profile`, `email`, `offline_access`
-3. A reverse proxy in front of CUPS that validates `Authorization: Bearer <jwt>`,
-   strips the `Authorization` header, and forwards IPP requests to CUPS with `Host: localhost`.
+3. A reverse proxy in front of CUPS or an IPP server that validates `Authorization: Bearer <jwt>`,
+   strips the `Authorization` header, and forwards IPP requests upstream (with `Host: localhost`
+   when proxying to CUPS).
 
 ## Optional LAN discovery (mDNS / Avahi)
 
-While **PassPrint** is open, it browses `_ipp-oidc._tcp.` on the local network.
+While **IPP OIDC** is open, it browses `_ipp-oidc._tcp.` on the local network.
 Any advertised service with a public `https://` `url` TXT record appears under
 **Discovered on local network** for one-tap setup (services without an `https://` `url` or pointing
 at `.local` hostnames are ignored so printing continues working on cellular data).
 
-Example Avahi service file (`/etc/avahi/services/passprint.service`):
+Example Avahi service file (`/etc/avahi/services/ipp-oidc.service`):
 
 ```xml
 <?xml version="1.0" standalone="no"?>
@@ -97,56 +101,54 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Then:
 
-1. Open **PassPrint**, pick a discovered LAN server or enter your HTTPS server URL, and tap
+1. Open **IPP OIDC**, pick a discovered LAN server or enter your HTTPS server URL, and tap
    **Sign in with SSO**.
-2. Complete passkey/OIDC login in Chrome Custom Tabs and confirm your CUPS queues appear.
+2. Complete passkey/OIDC login in Chrome Custom Tabs and confirm your printer queues appear.
 3. Tap **Print Settings** (or open Android Settings -> Connected devices -> Connection preferences ->
-   Printing) and enable **PassPrint**.
+   Printing) and enable **IPP OIDC**.
 
 ## Releasing & Google Play
 
 Release builds enable R8 code shrinking (`isMinifyEnabled = true`) and resource shrinking
 (`isShrinkResources = true`), and read signing credentials and version overrides from environment
-variables or Gradle properties (`PASSPRINT_KEYSTORE_PATH`, `PASSPRINT_KEYSTORE_PASSWORD`,
-`PASSPRINT_KEY_ALIAS`, `PASSPRINT_KEY_PASSWORD`, `PASSPRINT_VERSION_CODE`,
-`PASSPRINT_VERSION_NAME`).
+variables or Gradle properties (`SIGNING_KEYSTORE_PATH`, `SIGNING_KEYSTORE_PASSWORD`,
+`SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`, `APP_VERSION_CODE`, `APP_VERSION_NAME`).
 
 ### 1. Create an upload keystore
 
 ```sh
 keytool -genkeypair -v \
-  -keystore passprint-upload.jks \
+  -keystore ipp-oidc-upload.jks \
   -storetype PKCS12 \
   -keyalg RSA -keysize 2048 -validity 10000 \
-  -alias passprint
+  -alias ipp-oidc
 ```
 
-Keep `passprint-upload.jks` backed up securely outside git and encode it for GitHub Actions:
+Keep `ipp-oidc-upload.jks` backed up securely outside git and encode it for GitHub Actions:
 
 ```sh
-base64 -w0 passprint-upload.jks
+base64 -w0 ipp-oidc-upload.jks
 ```
 
 ### 2. Configure GitHub repository secrets
 
 Add four Actions secrets in **Settings -> Secrets and variables -> Actions**:
 
-- `PASSPRINT_KEYSTORE_BASE64`: single-line base64 output of `passprint-upload.jks`
-- `PASSPRINT_KEYSTORE_PASSWORD`: keystore password
-- `PASSPRINT_KEY_ALIAS`: key alias (for example, `passprint`)
-- `PASSPRINT_KEY_PASSWORD`: key password (for PKCS12 keystores, same as `PASSPRINT_KEYSTORE_PASSWORD`)
+- `SIGNING_KEYSTORE_BASE64`: single-line base64 output of `ipp-oidc-upload.jks`
+- `SIGNING_KEYSTORE_PASSWORD`: keystore password
+- `SIGNING_KEY_ALIAS`: key alias (for example, `ipp-oidc`)
+- `SIGNING_KEY_PASSWORD`: key password (for PKCS12 keystores, same as `SIGNING_KEYSTORE_PASSWORD`)
 
 ### 3. Tag a release and upload to Play Console
 
 Push a `v*` tag (for example, `git tag v0.1.0 && git push origin v0.1.0`) or trigger the
 **Release** workflow manually.
 The workflow runs unit tests, `lintRelease`, `bundleRelease`, and `assembleRelease`, attaching
-`PassPrint-<version>.aab`, `PassPrint-<version>.apk`, and `PassPrint-<version>-mapping.txt` to the
+`IPP-OIDC-<version>.aab`, `IPP-OIDC-<version>.apk`, and `IPP-OIDC-<version>-mapping.txt` to the
 GitHub Release and workflow artifacts.
 
 In Google Play Console (**Testing -> Internal testing -> Create new release**):
 
-1. Upload `PassPrint-<version>.aab`.
-2. Optionally upload `PassPrint-<version>-mapping.txt` as the R8 deobfuscation file for the release.
-3. Set the app's Privacy Policy URL to `PRIVACY.md` in this repository.
-
+1. Upload `IPP-OIDC-<version>.aab`.
+2. Optionally upload `IPP-OIDC-<version>-mapping.txt` as the R8 deobfuscation file for the release.
+3. Set the app's Privacy Policy URL to `https://github.com/CarsonF/ipp-oidc/blob/main/PRIVACY.md`.

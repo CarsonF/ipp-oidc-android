@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">PassPrint</string>
-  <string name="error_not_signed_in">Sign in to your print server in PassPrint settings.</string>
+  <string name="app_name">IPP OIDC</string>
+  <string name="error_not_signed_in">Sign in to your print server in IPP OIDC settings.</string>
   <string name="error_missing_printer">Selected printer queue could not be resolved.</string>
   <string name="error_missing_document">Print document stream was unavailable.</string>
-  <string name="error_auth_expired">Sign-in expired. Open PassPrint to sign in again.</string>
+  <string name="error_auth_expired">Sign-in expired. Open IPP OIDC to sign in again.</string>
   <string name="error_print_failed">Failed to send print job to server.</string>
   <string name="error_job_aborted">Printer server aborted the print job.</string>
   <string name="status_printer_paused">Printer queue is paused on the server.</string>
   <string name="notification_channel_auth_name">Sign-in alerts</string>
   <string name="notification_channel_auth_description">Alerts when your print server sign-in expires and needs re-authentication.</string>
-  <string name="notification_auth_expired_title">PassPrint sign-in expired</string>
+  <string name="notification_auth_expired_title">IPP OIDC sign-in expired</string>
   <string name="notification_auth_expired_text">Tap to sign in again so printing keeps working</string>
   <string name="banner_session_expired">Your print server sign-in expired. Tap Sign in with SSO to reconnect.</string>
 </resources>

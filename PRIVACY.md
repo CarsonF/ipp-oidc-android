@@ -1,10 +1,11 @@
-# PassPrint Privacy Policy
+# IPP OIDC Privacy Policy
 
-PassPrint is an open-source Android `PrintService` for printing to your own CUPS/IPP server.
+IPP OIDC is an open-source Android `PrintService` for printing to your own CUPS or standard IPP
+server.
 
 ## Data collection
 
-PassPrint does not collect, sell, share, or transmit analytics, telemetry, advertising identifiers,
+IPP OIDC does not collect, sell, share, or transmit analytics, telemetry, advertising identifiers,
 usage metrics, or crash reports to the developer or any third party.
 
 ## On-device storage
@@ -20,7 +21,7 @@ usage metrics, or crash reports to the developer or any third party.
 
 ## Network communications
 
-PassPrint communicates exclusively with:
+IPP OIDC communicates exclusively with:
 
 1. The HTTPS print server you configure (for RFC 9728 OAuth metadata and IPP printing requests).
 2. The OIDC identity provider advertised by your print server (for PKCE sign-in via Chrome Custom
@@ -30,4 +31,4 @@ PassPrint communicates exclusively with:
 
 ## Contact
 
-Questions or issues can be opened on the project's GitHub repository.
+Questions or issues can be opened at https://github.com/CarsonF/ipp-oidc.
