@@ -102,3 +102,51 @@ Then:
 2. Complete passkey/OIDC login in Chrome Custom Tabs and confirm your CUPS queues appear.
 3. Tap **Print Settings** (or open Android Settings -> Connected devices -> Connection preferences ->
    Printing) and enable **PassPrint**.
+
+## Releasing & Google Play
+
+Release builds enable R8 code shrinking (`isMinifyEnabled = true`) and resource shrinking
+(`isShrinkResources = true`), and read signing credentials and version overrides from environment
+variables or Gradle properties (`PASSPRINT_KEYSTORE_PATH`, `PASSPRINT_KEYSTORE_PASSWORD`,
+`PASSPRINT_KEY_ALIAS`, `PASSPRINT_KEY_PASSWORD`, `PASSPRINT_VERSION_CODE`,
+`PASSPRINT_VERSION_NAME`).
+
+### 1. Create an upload keystore
+
+```sh
+keytool -genkeypair -v \
+  -keystore passprint-upload.jks \
+  -storetype PKCS12 \
+  -keyalg RSA -keysize 2048 -validity 10000 \
+  -alias passprint
+```
+
+Keep `passprint-upload.jks` backed up securely outside git and encode it for GitHub Actions:
+
+```sh
+base64 -w0 passprint-upload.jks
+```
+
+### 2. Configure GitHub repository secrets
+
+Add four Actions secrets in **Settings -> Secrets and variables -> Actions**:
+
+- `PASSPRINT_KEYSTORE_BASE64`: single-line base64 output of `passprint-upload.jks`
+- `PASSPRINT_KEYSTORE_PASSWORD`: keystore password
+- `PASSPRINT_KEY_ALIAS`: key alias (for example, `passprint`)
+- `PASSPRINT_KEY_PASSWORD`: key password (for PKCS12 keystores, same as `PASSPRINT_KEYSTORE_PASSWORD`)
+
+### 3. Tag a release and upload to Play Console
+
+Push a `v*` tag (for example, `git tag v0.1.0 && git push origin v0.1.0`) or trigger the
+**Release** workflow manually.
+The workflow runs unit tests, `lintRelease`, `bundleRelease`, and `assembleRelease`, attaching
+`PassPrint-<version>.aab`, `PassPrint-<version>.apk`, and `PassPrint-<version>-mapping.txt` to the
+GitHub Release and workflow artifacts.
+
+In Google Play Console (**Testing -> Internal testing -> Create new release**):
+
+1. Upload `PassPrint-<version>.aab`.
+2. Optionally upload `PassPrint-<version>-mapping.txt` as the R8 deobfuscation file for the release.
+3. Set the app's Privacy Policy URL to `PRIVACY.md` in this repository.
+

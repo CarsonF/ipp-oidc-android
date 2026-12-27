@@ -5,6 +5,14 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+fun readConfigValue(name: String): String? =
+    providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }
+        ?: providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+
+val releaseKeystoreFile = readConfigValue("PASSPRINT_KEYSTORE_PATH")
+    ?.let { file(it) }
+    ?.takeIf { it.isFile }
+
 android {
     namespace = "family.full.passprint"
     compileSdk = 36
@@ -14,13 +22,28 @@ android {
         applicationId = "family.full.passprint"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = readConfigValue("PASSPRINT_VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = readConfigValue("PASSPRINT_VERSION_NAME") ?: "0.1.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            if (releaseKeystoreFile != null) {
+                storeFile = releaseKeystoreFile
+                storePassword = readConfigValue("PASSPRINT_KEYSTORE_PASSWORD")
+                keyAlias = readConfigValue("PASSPRINT_KEY_ALIAS")
+                keyPassword = readConfigValue("PASSPRINT_KEY_PASSWORD") ?: storePassword
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            if (releaseKeystoreFile != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
