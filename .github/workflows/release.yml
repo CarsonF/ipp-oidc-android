@@ -36,6 +36,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
@@ -128,20 +129,29 @@ jobs:
         id: play
         shell: bash
         env:
-          PLAY_SA_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_WIF_PROVIDER: ${{ vars.GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          PLAY_SA_EMAIL: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
           PLAY_TRACK: ${{ inputs.play_track || 'internal' }}
         run: |
-          if [[ -n "${PLAY_SA_JSON}" && "${PLAY_TRACK}" != "none" ]]; then
+          if [[ -n "${PLAY_WIF_PROVIDER}" && -n "${PLAY_SA_EMAIL}" && "${PLAY_TRACK}" != "none" ]]; then
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Authenticate to Google Cloud
+        id: gcp-auth
+        if: steps.play.outputs.enabled == 'true'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+
       - name: Publish to Google Play
         if: steps.play.outputs.enabled == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJson: ${{ steps.gcp-auth.outputs.credentials_file_path }}
           packageName: family.full.ippoidc
           releaseFiles: release-artifacts/IPP-OIDC-${{ steps.version.outputs.name }}.aab
           mappingFile: release-artifacts/IPP-OIDC-${{ steps.version.outputs.name }}-mapping.txt

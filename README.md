@@ -130,17 +130,24 @@ Keep `ipp-oidc-upload.jks` backed up securely outside git and encode it for GitH
 base64 -w0 ipp-oidc-upload.jks
 ```
 
-### 2. Configure GitHub repository secrets
+### 2. Configure GitHub repository secrets and variables
 
-Add Actions secrets in **Settings -> Secrets and variables -> Actions**:
+Add Actions secrets in **Settings -> Secrets and variables -> Actions -> Secrets**:
 
 - `SIGNING_KEYSTORE_BASE64`: single-line base64 output of `ipp-oidc-upload.jks`
 - `SIGNING_KEYSTORE_PASSWORD`: keystore password
 - `SIGNING_KEY_ALIAS`: key alias (for example, `ipp-oidc`)
 - `SIGNING_KEY_PASSWORD`: key password (for PKCS12 keystores, same as `SIGNING_KEYSTORE_PASSWORD`)
-- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` *(optional)*: JSON key for a Google Cloud service account
-  granted **Releases** permissions in Play Console to auto-upload `.aab` and `mapping.txt` to
-  Google Play on each release.
+
+For keyless Google Play auto-publishing via Workload Identity Federation,
+add Actions variables in **Settings -> Secrets and variables -> Actions -> Variables**:
+
+- `GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER`: full GCP provider resource name
+  (`projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/<POOL>/providers/<PROVIDER>`)
+- `GOOGLE_PLAY_SERVICE_ACCOUNT`: GCP service account email granted **Releases** permissions in
+  Play Console and `roles/iam.workloadIdentityUser` for the pool principal
+- `GOOGLE_PLAY_RELEASE_STATUS` *(optional)*: defaults to `draft` while the app is in Play
+  Console's **Draft** state; set to `completed` once the app leaves Draft status
 
 ### 3. Tag a release and publish to Play Console
 
@@ -154,10 +161,6 @@ For the **first** release of a new Play Console app, upload `IPP-OIDC-<version>.
 **Testing -> Internal testing -> Create new release** (with Privacy Policy URL
 `https://github.com/CarsonF/ipp-oidc-android/blob/main/PRIVACY.md`).
 
-Once `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` is configured, subsequent `v*` tags upload automatically to
-the **Internal testing** track (with `mapping.txt`).
-While the app is still in Google Play's **Draft** state, the workflow defaults to `status: draft`
-(so Google's API accepts the upload, ready for one-click rollout in Play Console).
-After the app leaves Draft status, set the repository variable
-`GOOGLE_PLAY_RELEASE_STATUS=completed` under **Settings -> Secrets and variables -> Actions ->
-Variables** for zero-click rollouts.
+Once `GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER` and `GOOGLE_PLAY_SERVICE_ACCOUNT` are set,
+subsequent `v*` tags authenticate via `google-github-actions/auth` and upload `.aab` and
+`mapping.txt` automatically to the **Internal testing** track.
